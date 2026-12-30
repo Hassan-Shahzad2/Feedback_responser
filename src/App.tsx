@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Check, Loader2, Mail, MessageSquareText, PenLine, User, X } from "lucide-react";
+import { useEngine } from "./useEngine";
 
 /** n8n webhook that stores the feedback in Supabase and emails a Groq-written reply. */
 const WEBHOOK_URL = import.meta.env.VITE_WEBHOOK_URL ?? "https://hassan115.app.n8n.cloud/webhook/feedback";
+const DEMO_MAIL = "mailto:contact.hassanshahzad@gmail.com?subject=Feedback%20Autoreply%20demo&body=Hi%20Hassan%2C%20I%27d%20like%20to%20try%20Feedback%20Autoreply.%20A%20good%20time%20for%20me%20is%3A%20";
+const CODE = "https://github.com/Hassan-Shahzad2/Feedback_responser";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Fields = { name: string; email: string; feedback: string };
@@ -31,6 +34,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [result, setResult] = useState<Result>(null);
+  const { engine, submissionFailed } = useEngine();
 
   const set = (k: keyof Fields) => (v: string) => {
     setFields((f) => ({ ...f, [k]: v }));
@@ -57,6 +61,7 @@ export default function App() {
     } catch (err) {
       console.error("Feedback submission failed:", err);
       setResult({ ok: false, message: "We could not send your feedback. Please try again in a moment." });
+      submissionFailed();
     } finally {
       setLoading(false);
     }
@@ -121,6 +126,7 @@ export default function App() {
               className="pointer-events-none absolute inset-0 rounded-[22px] opacity-60"
               style={{ backgroundImage: "repeating-linear-gradient(180deg, transparent 0 31px, rgba(30,22,10,0.06) 31px 32px)" }}
             />
+            {engine === "off" ? <RestingLetter /> : <>
             <header className="relative">
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-rust">Dear team,</p>
               <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">Send your feedback</h2>
@@ -178,11 +184,35 @@ export default function App() {
               </motion.button>
               <p className="text-center text-[12px] text-[#241c11]/50">Replies are written with AI and sent from our inbox.</p>
             </form>
+            </>}
           </div>
         </motion.section>
       </main>
 
       <ResultModal result={result} onClose={() => setResult(null)} />
+    </div>
+  );
+}
+
+/** Takes the form's place, as a short letter, while the n8n workflow is switched off. */
+function RestingLetter() {
+  return (
+    <div role="status" className="relative py-2">
+      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-rust">Dear visitor,</p>
+      <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">The mailroom is taking a short break</h2>
+      <div className="mt-4 grid gap-4 text-[15.5px] leading-[1.75] text-[#241c11]/75">
+        <p>This is an independent project. To keep it free, the part that reads and answers your messages runs for demos instead of around the clock.</p>
+        <p>If you'd like to see it write back, send me a short note and I'll gladly open it up for you.</p>
+      </div>
+      <p className="mt-5 font-display text-xl italic text-[#241c11]">Warmly, Hassan</p>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <a href={DEMO_MAIL} className="inline-flex h-12 items-center gap-2 rounded-xl bg-rust px-6 font-semibold text-paper shadow-[0_14px_30px_-12px_rgba(193,80,46,0.9)] transition-colors hover:bg-rust-dark">
+          <Mail size={18} /> Ask for a demo
+        </a>
+        <a href={CODE} target="_blank" rel="noopener" className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#241c11]/20 px-6 font-semibold text-[#241c11] transition-colors hover:border-teal">
+          See how it works <ArrowRight size={18} />
+        </a>
+      </div>
     </div>
   );
 }
